@@ -99,6 +99,8 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+private enum class Screen { INTRO, SETUP, TIMER }
+
 @Composable
 fun EggTimerApp(timer: TimerController) {
     val context = LocalContext.current
@@ -110,6 +112,10 @@ fun EggTimerApp(timer: TimerController) {
         mutableStateOf(timer.lastChoice)
     }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    // Bekleyen bir zamanlayıcı varken ya da animasyonlar telefonda kapalıyken oynamaz
+    var showIntro by rememberSaveable {
+        mutableStateOf(timer.session == null && context.animationsEnabled())
+    }
 
     // İzin sonradan ayarlardan da değişebileceği için her dönüşte yeniden okunur
     var notificationsOff by remember { mutableStateOf(!context.notificationsEnabled()) }
@@ -129,13 +135,20 @@ fun EggTimerApp(timer: TimerController) {
             .padding(horizontal = 20.dp, vertical = 16.dp),
         contentAlignment = Alignment.TopCenter
     ) {
-        Crossfade(targetState = timer.session != null, label = "screen") { hasSession ->
+        val screen = when {
+            timer.session != null -> Screen.TIMER
+            showIntro -> Screen.INTRO
+            else -> Screen.SETUP
+        }
+        Crossfade(targetState = screen, label = "screen") { current ->
             // Crossfade kapanan ekranı bir an daha çizer; o sırada oturum silinmiş olabilir
             val lastSession = remember { mutableStateOf(timer.session) }
             timer.session?.let { lastSession.value = it }
             val session = lastSession.value
 
-            if (hasSession && session != null) {
+            if (current == Screen.INTRO) {
+                IntroScreen(onFinished = { showIntro = false }, strings = strings)
+            } else if (current == Screen.TIMER && session != null) {
                 val now = rememberSessionClock(session)
                 TimerEffects(session.phase(now), active = timer.session != null)
                 TimerScreen(
@@ -150,7 +163,7 @@ fun EggTimerApp(timer: TimerController) {
                     strings = strings,
                     language = language
                 )
-            } else if (!hasSession) {
+            } else if (current == Screen.SETUP) {
                 SetupScreen(
                     choice = choice,
                     onChoiceChange = { choice = it },
@@ -200,6 +213,10 @@ private fun TimerEffects(phase: TimerPhase, active: Boolean) {
         }
     }
 }
+
+/** Kullanıcı telefonun animasyonlarını kapattıysa (erişilebilirlik ayarı) false. */
+private fun Context.animationsEnabled(): Boolean =
+    Settings.Global.getFloat(contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) > 0f
 
 private fun Context.notificationsEnabled(): Boolean =
     NotificationManagerCompat.from(this).areNotificationsEnabled()

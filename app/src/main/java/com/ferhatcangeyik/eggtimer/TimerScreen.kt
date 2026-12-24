@@ -4,10 +4,13 @@ import android.text.format.DateFormat
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +27,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
@@ -38,6 +42,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -45,6 +50,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -58,6 +64,8 @@ import androidx.lifecycle.compose.LifecycleStartEffect
 import com.ferhatcangeyik.eggtimer.ui.theme.LocalEggColors
 import java.util.Date
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.sin
 import kotlinx.coroutines.delay
 
 fun formatTime(seconds: Int): String =
@@ -261,6 +269,7 @@ private fun RingArea(
 ) {
     val colors = LocalEggColors.current
     val isFinished = phase == TimerPhase.RINGING || phase == TimerPhase.DONE
+    val level = session.choice.level
     val remaining = session.remainingSeconds(now)
     val progress by animateFloatAsState(
         targetValue = if (isFinished) 1f else remaining.toFloat() / session.totalSeconds,
@@ -285,21 +294,40 @@ private fun RingArea(
                 drawArc(ringColor, -90f, 360f * progress, false, topLeft, arcSize, style = stroke)
             }
 
-            if (isFinished) {
-                EggIllustration(
-                    level = session.choice.level,
-                    language = language,
+            if (phase == TimerPhase.RUNNING) {
+                Bubbles(modifier = Modifier.fillMaxSize().clip(CircleShape))
+            }
+
+            // Kabuklu yumurta pişerken küçüktür; süre dolunca büyüyüp çatlar ve
+            // içinden seçilen kıvamda yumurta çıkar.
+            val eggWidth by animateDpAsState(
+                targetValue = ringSize * if (isFinished) 0.44f else 0.27f,
+                animationSpec = spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessLow),
+                label = "egg_width"
+            )
+            val opened = animateFloatAsState(
+                targetValue = if (isFinished) 1f else 0f,
+                animationSpec = tween(durationMillis = 700),
+                label = "egg_opened"
+            )
+            val eggDescription = level.description(language)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                EggCharacter(
+                    level = level,
+                    eyesOpen = rememberBlink(awake = phase != TimerPhase.PAUSED),
+                    opened = { opened.value },
                     modifier = Modifier
-                        .width(ringSize * 0.44f)
-                        .rotate(if (phase == TimerPhase.RINGING) shakeAngle() else 0f)
+                        .width(eggWidth)
+                        .rotate(
+                            when (phase) {
+                                TimerPhase.RUNNING -> swingAngle(maxAngle = 5f, durationMillis = 1300)
+                                TimerPhase.RINGING -> swingAngle(maxAngle = 8f, durationMillis = 350)
+                                else -> 0f
+                            }
+                        )
+                        .semantics { if (isFinished) contentDescription = eggDescription }
                 )
-            } else {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    EggIllustration(
-                        level = session.choice.level,
-                        language = language,
-                        modifier = Modifier.width(ringSize * 0.26f)
-                    )
+                if (!isFinished) {
                     Text(
                         text = formatTime(remaining),
                         // Halkanın içine sığması gerektiği için yazı boyutu halkaya bağlı
@@ -314,13 +342,48 @@ private fun RingArea(
     }
 }
 
+private class Bubble(val x: Float, val radius: Float, val phase: Float, val laps: Int)
+
+// Tur sayıları tam olduğu için animasyon başa dönerken kabarcıklar sıçramaz
+private val BUBBLES = listOf(
+    Bubble(0.22f, 0.018f, 0.00f, 2), Bubble(0.31f, 0.028f, 0.55f, 1),
+    Bubble(0.38f, 0.014f, 0.30f, 3), Bubble(0.46f, 0.020f, 0.80f, 2),
+    Bubble(0.57f, 0.016f, 0.15f, 3), Bubble(0.64f, 0.026f, 0.45f, 1),
+    Bubble(0.71f, 0.015f, 0.70f, 2), Bubble(0.79f, 0.021f, 0.25f, 2)
+)
+
+/** Kaynayan sudan yükselen kabarcıklar. */
 @Composable
-private fun shakeAngle(): Float {
-    val angle by rememberInfiniteTransition(label = "egg_shake").animateFloat(
-        initialValue = -8f,
-        targetValue = 8f,
+private fun Bubbles(modifier: Modifier = Modifier) {
+    val color = LocalEggColors.current.accent
+    val time = rememberInfiniteTransition(label = "bubbles").animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(9000, easing = LinearEasing)),
+        label = "bubble_time"
+    )
+    Canvas(modifier = modifier) {
+        for (bubble in BUBBLES) {
+            val rise = (time.value * bubble.laps + bubble.phase) % 1f
+            val wobble = sin((rise * 3f + bubble.phase) * 2f * PI.toFloat()) * 0.012f
+            drawCircle(
+                color = color,
+                radius = bubble.radius * size.width * (0.6f + 0.4f * rise),
+                center = Offset((bubble.x + wobble) * size.width, (1f - rise) * size.height),
+                // Dipte belirir, yüzeye yaklaşırken kaybolur
+                alpha = 0.38f * sin(rise * PI.toFloat())
+            )
+        }
+    }
+}
+
+@Composable
+private fun swingAngle(maxAngle: Float, durationMillis: Int): Float {
+    val angle by rememberInfiniteTransition(label = "egg_swing").animateFloat(
+        initialValue = -maxAngle,
+        targetValue = maxAngle,
         animationSpec = infiniteRepeatable(
-            animation = tween(350, easing = FastOutSlowInEasing),
+            animation = tween(durationMillis, easing = FastOutSlowInEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "egg_rotation"

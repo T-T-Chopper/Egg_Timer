@@ -27,6 +27,8 @@ data class EggColors(
     val danger: Color,
     val success: Color,
     val eggWhite: Color,
+    val eggShell: Color,
+    val eggShellOutline: Color,
     val eggOutline: Color
 )
 
@@ -45,6 +47,8 @@ val LightEggColors = EggColors(
     danger = Color(0xFFC62828),
     success = Color(0xFF4CAF50),
     eggWhite = Color(0xFFFFFFFF),
+    eggShell = Color(0xFFFFDDB3),
+    eggShellOutline = Color(0xFFDDB07A),
     eggOutline = Color(0xFFE9D5B8)
 )
 
@@ -63,6 +67,8 @@ val DarkEggColors = EggColors(
     danger = Color(0xFFFF8A80),
     success = Color(0xFF66BB6A),
     eggWhite = Color(0xFFF7EBDC),
+    eggShell = Color(0xFFFFDDB3),
+    eggShellOutline = Color(0xFFC99A63),
     eggOutline = Color(0xFFC9B49B)
 )
 

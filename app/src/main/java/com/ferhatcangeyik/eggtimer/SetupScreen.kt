@@ -1,6 +1,10 @@
 package com.ferhatcangeyik.eggtimer
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -24,10 +28,19 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -224,16 +237,52 @@ private fun EggLevelOption(
 ) {
     val colors = LocalEggColors.current
     val shape = RoundedCornerShape(20.dp)
+    val haptics = LocalHapticFeedback.current
+
+    // Ekran açılırken yumurtalar soldan sağa birer birer belirir
+    val appear = remember { Animatable(0f) }
+    LaunchedEffect(Unit) {
+        appear.animateTo(0f, tween(80 * level.ordinal))
+        appear.animateTo(1f, spring(Spring.DampingRatioMediumBouncy, Spring.StiffnessMediumLow))
+    }
+    // Seçilen yumurta jöle gibi basılıp geri yaylanır
+    val hop = remember { Animatable(0f) }
+    var wasSelected by remember { mutableStateOf(isSelected) }
+    LaunchedEffect(isSelected) {
+        if (isSelected && !wasSelected) {
+            hop.animateTo(1f, tween(80))
+            hop.animateTo(0f, spring(Spring.DampingRatioHighBouncy, Spring.StiffnessMedium))
+        }
+        wasSelected = isSelected
+    }
+
     Column(
         modifier = modifier
             .clip(shape)
             .background(if (isSelected) colors.selected else Color.Transparent)
             .border(2.dp, if (isSelected) colors.accent else Color.Transparent, shape)
-            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
+            .selectable(
+                selected = isSelected,
+                role = Role.RadioButton,
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                }
+            )
             .padding(vertical = 12.dp, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        EggIllustration(level = level, language = language, modifier = Modifier.width(80.dp))
+        EggIllustration(
+            level = level,
+            language = language,
+            modifier = Modifier
+                .width(80.dp)
+                .graphicsLayer {
+                    scaleX = appear.value * (1f + hop.value * 0.10f)
+                    scaleY = appear.value * (1f - hop.value * 0.12f)
+                    transformOrigin = TransformOrigin(0.5f, 1f)
+                }
+        )
         Text(
             text = level.displayName(language),
             fontSize = 17.sp,
