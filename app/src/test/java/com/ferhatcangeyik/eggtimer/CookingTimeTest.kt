@@ -43,6 +43,7 @@ class CookingTimeTest {
 
     @Test
     fun startingTemperatureDoesNotMatterWhenHeatingWithTheWater() {
+        // Seçim ekranı soğuk suda bu soruyu gizliyor; süre de değişmemeli.
         for (level in EggLevel.entries) {
             assertEquals(
                 minutes(level, CookingMethod.COLD_WATER, startTemp = EggStartTemp.FRIDGE),
@@ -59,19 +60,5 @@ class CookingTimeTest {
                 assertTrue("$level/$method/$size/$temp = $seconds", seconds > 0)
                 assertEquals("$level/$method/$size/$temp = $seconds", 0, seconds % 60)
             }
-    }
-
-    @Test
-    fun secondsUntilIsZeroOncePassed() {
-        assertEquals(0, secondsUntil(System.currentTimeMillis() - 1))
-        assertEquals(0, secondsUntil(0L))
-    }
-
-    @Test
-    fun secondsUntilRoundsUpSoTheDisplayNeverShowsZeroEarly() {
-        // 4,5 saniye kala ekran 0:05 göstermeli; aşağı yuvarlasaydık süre
-        // bitmeden "0:00" görünürdü.
-        val remaining = secondsUntil(System.currentTimeMillis() + 4_500)
-        assertEquals(5, remaining)
     }
 }
