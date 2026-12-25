@@ -78,7 +78,9 @@ fun SetupScreen(
     language: AppLanguage
 ) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        if (maxWidth > maxHeight) {
+        // Bölünmüş ekranda pencere yatay ama dar olabilir; seçenekler yarısına sığmaz
+        val isTwoPane = maxWidth > maxHeight && maxWidth >= 560.dp
+        if (isTwoPane) {
             Row {
                 PotScene(choice, Modifier.weight(1f).fillMaxHeight())
                 Column(
@@ -106,7 +108,9 @@ fun SetupScreen(
             var choicesHeight by remember { mutableIntStateOf(0) }
             var startHeight by remember { mutableIntStateOf(0) }
             val controlsHeight = with(LocalDensity.current) { (choicesHeight + startHeight).toDp() }
-            val sceneHeight = (maxHeight - controlsHeight).coerceIn(110.dp, 460.dp)
+            val sceneHeight = (maxHeight - controlsHeight)
+                .coerceAtMost(maxHeight * 0.6f)
+                .coerceAtLeast(110.dp)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(
                     modifier = Modifier
@@ -118,14 +122,14 @@ fun SetupScreen(
                     Column(
                         modifier = Modifier
                             .onSizeChanged { choicesHeight = it.height }
-                            .widthIn(max = 520.dp)
+                            .widthIn(max = MaxContentWidth)
                             .padding(start = 20.dp, end = 20.dp, top = 14.dp)
                     ) { Choices(choice, onChoiceChange, strings, language) }
                 }
                 Column(
                     modifier = Modifier
                         .onSizeChanged { startHeight = it.height }
-                        .widthIn(max = 520.dp)
+                        .widthIn(max = MaxContentWidth)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
                         .padding(start = 20.dp, end = 20.dp, bottom = 16.dp)
                 ) { StartArea(choice, onStart, strings) }
@@ -134,7 +138,7 @@ fun SetupScreen(
         IconButton(
             onClick = onOpenSettings,
             modifier = Modifier
-                .align(if (maxWidth > maxHeight) Alignment.TopStart else Alignment.TopEnd)
+                .align(if (isTwoPane) Alignment.TopStart else Alignment.TopEnd)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(8.dp)
         ) {
@@ -220,7 +224,7 @@ private fun OptionRow(label: String, content: @Composable () -> Unit) {
     ) {
         Text(
             text = label,
-            fontSize = with(LocalDensity.current) { (14f * fontScale.coerceAtMost(1.1f)).dp.toSp() },
+            fontSize = cappedFontSize(14f, maxScale = 1.1f),
             fontWeight = FontWeight.Medium,
             color = LocalEggColors.current.body,
             modifier = Modifier.weight(0.27f)
@@ -327,7 +331,7 @@ private fun EggLevelOption(
         )
         Text(
             text = level.displayName(language),
-            fontSize = 15.sp,
+            fontSize = cappedFontSize(15f, maxScale = 1.3f),
             fontWeight = FontWeight.Bold,
             color = colors.title,
             textAlign = TextAlign.Center,

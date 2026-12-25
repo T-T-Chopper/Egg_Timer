@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -110,7 +111,13 @@ fun TimerScreen(
             onDismissRequest = { confirmCancel = false },
             title = { Text(strings.cancelQuestion, fontSize = 20.sp) },
             confirmButton = {
-                TextButton(onClick = onClear) { Text(strings.cancel) }
+                TextButton(
+                    onClick = {
+                        // Ekran solarak kapanırken pencere ekranda asılı kalmasın
+                        confirmCancel = false
+                        onClear()
+                    }
+                ) { Text(strings.cancel) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmCancel = false }) { Text(strings.keepGoing) }
@@ -168,20 +175,34 @@ fun TimerScreen(
                     header()
                     status()
                     Spacer(Modifier.height(16.dp))
-                    buttons()
+                    ButtonColumn { buttons() }
                 }
             }
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Spacer(Modifier.height(24.dp))
-                header()
-                RingArea(session, now, phase, language, Modifier.weight(1f).fillMaxWidth())
-                status()
+                // Yer daralınca halka küçülür, düğmeler her zaman tam görünür
+                Column(
+                    modifier = Modifier.weight(1f),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Spacer(Modifier.height(24.dp))
+                    header()
+                    RingArea(session, now, phase, language, Modifier.weight(1f).fillMaxWidth())
+                    status()
+                }
                 Spacer(Modifier.height(20.dp))
-                buttons()
+                ButtonColumn { buttons() }
             }
         }
     }
+}
+
+@Composable
+private fun ButtonColumn(content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier.widthIn(max = MaxContentWidth),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) { content() }
 }
 
 @Composable

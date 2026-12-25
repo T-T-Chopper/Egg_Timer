@@ -27,9 +27,21 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ferhatcangeyik.eggtimer.ui.theme.LocalEggColors
+
+/** Tablette ve katlanabilir telefonda düğmelerle seçenekler bundan geniş olmaz. */
+val MaxContentWidth = 520.dp
+
+/**
+ * Dar alandaki kısa yazının boyutu: telefonun yazı ayarıyla büyür ama kelime
+ * ortadan bölünecek kadar değil.
+ */
+@Composable
+fun cappedFontSize(size: Float, maxScale: Float): TextUnit =
+    with(LocalDensity.current) { (size * fontScale.coerceAtMost(maxScale)).dp.toSp() }
 
 /** Ekranın tek ana düğmesi. */
 @Composable
@@ -81,9 +93,8 @@ fun <T> SegmentedChoice(
     val colors = LocalEggColors.current
     val haptics = LocalHapticFeedback.current
     // Dar düğmede kelime ortadan bölünmesin: yazı büyüdükçe önce simge kalkar
-    val fontScale = LocalDensity.current.fontScale
-    val showIcon = icon != null && fontScale <= 1.15f
-    val textSize = with(LocalDensity.current) { (14.5f * fontScale.coerceAtMost(1.35f)).dp.toSp() }
+    val showIcon = icon != null && LocalDensity.current.fontScale <= 1.15f
+    val textSize = cappedFontSize(14.5f, maxScale = 1.35f)
     Row(
         modifier = modifier
             .fillMaxWidth()
