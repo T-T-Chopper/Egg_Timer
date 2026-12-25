@@ -9,7 +9,6 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.Build
 import android.text.format.DateFormat
@@ -174,13 +173,7 @@ fun ensureAlarmChannels(context: Context, strings: LocalizedStrings) {
     ).apply {
         enableVibration(true)
         vibrationPattern = VIBRATION_PATTERN
-        setSound(
-            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_ALARM)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                .build()
-        )
+        setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), alarmAudioAttributes())
     }
     val finished = NotificationChannel(
         FINISHED_CHANNEL_ID,

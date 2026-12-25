@@ -1,6 +1,7 @@
 package com.ferhatcangeyik.eggtimer
 
 import android.content.Context
+import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.os.Build
@@ -30,13 +31,19 @@ suspend fun ringAlarm(context: Context) {
     }
 }
 
+/** Alarm sayılmayan ses ve titreşimi telefon pil tasarrufunda ya da sessizdeyken yok sayabilir. */
+fun alarmAudioAttributes(): AudioAttributes = AudioAttributes.Builder()
+    .setUsage(AudioAttributes.USAGE_ALARM)
+    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+    .build()
+
+@Suppress("DEPRECATION")
 private fun Vibrator.vibrateRepeatedly() {
     val pattern = longArrayOf(0, 800, 300)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        vibrate(VibrationEffect.createWaveform(pattern, 0))
+        vibrate(VibrationEffect.createWaveform(pattern, 0), alarmAudioAttributes())
     } else {
-        @Suppress("DEPRECATION")
-        vibrate(pattern, 0)
+        vibrate(pattern, 0, alarmAudioAttributes())
     }
 }
 
