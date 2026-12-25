@@ -57,6 +57,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ferhatcangeyik.eggtimer.ui.theme.LocalEggColors
@@ -80,26 +82,36 @@ fun SetupScreen(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         // Bölünmüş ekranda pencere yatay ama dar olabilir; seçenekler yarısına sığmaz
         val isTwoPane = maxWidth > maxHeight && maxWidth >= 560.dp
+        val density = LocalDensity.current
+        val bars = WindowInsets.safeDrawing
+        val sizes = with(density) {
+            // Dikeyde sahne durum çubuğunun altına uzanır, oradan yer kaybetmeyiz
+            val top = if (isTwoPane) bars.getTop(density).toDp() else 0.dp
+            val roomyHeight = if (isTwoPane) 390.dp else 540.dp
+            val height = maxHeight - top - bars.getBottom(density).toDp()
+            if (height < roomyHeight * fontScale) ChoiceSizes.DENSE else ChoiceSizes.ROOMY
+        }
         if (isTwoPane) {
             Row {
                 PotScene(choice, Modifier.weight(1f).fillMaxHeight())
                 Column(
                     modifier = Modifier
-                        .weight(1f)
+                        // Alçak ekranda yazılar yan yana sığsın diye seçenekler genişler
+                        .weight(if (sizes == ChoiceSizes.DENSE) 1.4f else 1f)
                         .fillMaxHeight()
                         .windowInsetsPadding(
                             WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)
                         )
-                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                        .padding(horizontal = 20.dp, vertical = 4.dp),
                     verticalArrangement = Arrangement.Center
                 ) {
                     Column(
                         modifier = Modifier
                             .weight(1f, fill = false)
                             .verticalScroll(rememberScrollState())
-                    ) { Choices(choice, onChoiceChange, strings, language) }
+                    ) { Choices(choice, onChoiceChange, strings, language, sizes) }
                     // Yatayda yer dar: seçenekler görünsün diye ipucu yazılmaz
-                    StartArea(choice, onStart, strings, showHint = false)
+                    StartArea(choice, onStart, strings, sizes, showHint = false)
                 }
             }
         } else {
@@ -107,7 +119,7 @@ fun SetupScreen(
             // çok küçük ekranda ya da büyük yazıda sahne küçülür, sayfa kayar.
             var choicesHeight by remember { mutableIntStateOf(0) }
             var startHeight by remember { mutableIntStateOf(0) }
-            val controlsHeight = with(LocalDensity.current) { (choicesHeight + startHeight).toDp() }
+            val controlsHeight = with(density) { (choicesHeight + startHeight).toDp() }
             val sceneHeight = (maxHeight - controlsHeight)
                 .coerceAtMost(maxHeight * 0.6f)
                 .coerceAtLeast(110.dp)
@@ -124,7 +136,7 @@ fun SetupScreen(
                             .onSizeChanged { choicesHeight = it.height }
                             .widthIn(max = MaxContentWidth)
                             .padding(start = 20.dp, end = 20.dp, top = 14.dp)
-                    ) { Choices(choice, onChoiceChange, strings, language) }
+                    ) { Choices(choice, onChoiceChange, strings, language, sizes) }
                 }
                 Column(
                     modifier = Modifier
@@ -132,7 +144,7 @@ fun SetupScreen(
                         .widthIn(max = MaxContentWidth)
                         .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
                         .padding(start = 20.dp, end = 20.dp, bottom = 16.dp)
-                ) { StartArea(choice, onStart, strings) }
+                ) { StartArea(choice, onStart, strings, sizes) }
             }
         }
         IconButton(
@@ -151,43 +163,67 @@ fun SetupScreen(
     }
 }
 
+/** Seçeneklerin ölçüleri; alçak ekranda sıkışırlar ki hepsi kaydırmadan görünsün. */
+private enum class ChoiceSizes(
+    val egg: Dp,
+    val levelPadding: Dp,
+    val rowGap: Dp,
+    val hintPadding: Dp,
+    val startHeight: Dp
+) {
+    ROOMY(egg = 46.dp, levelPadding = 10.dp, rowGap = 8.dp, hintPadding = 10.dp, startHeight = 62.dp),
+    DENSE(egg = 30.dp, levelPadding = 3.dp, rowGap = 4.dp, hintPadding = 6.dp, startHeight = 50.dp)
+}
+
 @Composable
 private fun Choices(
     choice: CookingChoice,
     onChoiceChange: (CookingChoice) -> Unit,
     strings: LocalizedStrings,
-    language: AppLanguage
+    language: AppLanguage,
+    sizes: ChoiceSizes
 ) {
     val colors = LocalEggColors.current
     val panel = RoundedCornerShape(20.dp)
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.surface, panel)
-            .border(1.dp, colors.outline, panel)
-            .padding(6.dp)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        EggLevel.entries.forEach { level ->
-            EggLevelOption(
-                level = level,
-                minutes = strings.minutes(choice.copy(level = level).totalSeconds / 60),
-                isSelected = choice.level == level,
-                onClick = { onChoiceChange(choice.copy(level = level)) },
-                language = language,
-                modifier = Modifier.weight(1f)
-            )
+    BoxWithConstraints {
+        val nameSize = fittingFontSize(
+            labels = EggLevel.entries.map { it.displayName(language) },
+            width = (maxWidth - 8.dp) / EggLevel.entries.size - 12.dp,
+            size = 15f,
+            maxScale = 1.3f
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colors.surface, panel)
+                .border(1.dp, colors.outline, panel)
+                .padding(6.dp)
+                .selectableGroup(),
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            EggLevel.entries.forEach { level ->
+                EggLevelOption(
+                    level = level,
+                    nameSize = nameSize,
+                    minutes = strings.minutes(choice.copy(level = level).totalSeconds / 60),
+                    isSelected = choice.level == level,
+                    onClick = { onChoiceChange(choice.copy(level = level)) },
+                    language = language,
+                    sizes = sizes,
+                    modifier = Modifier.weight(1f)
+                )
+            }
         }
     }
 
-    OptionRow(strings.sizeLabel) {
+    OptionRow(strings.sizeLabel, sizes) {
         SegmentedChoice(
             options = EggSize.entries,
             selected = choice.size,
             onSelected = { onChoiceChange(choice.copy(size = it)) },
-            label = { it.displayName(language) }
+            label = { it.displayName(language) },
+            iconWidth = { 11.dp + 3.dp * it.ordinal }
         ) { ShellIcon(Modifier.width(11.dp + 3.dp * it.ordinal)) }
     }
 
@@ -195,7 +231,7 @@ private fun Choices(
     // süreyi değiştirmez; boşuna sormayız. Bu satır kapanınca sahne büyür, suyun
     // satırı en altta olduğu için parmağın altından kaymaz.
     AnimatedVisibility(visible = choice.method == CookingMethod.BOILING_WATER) {
-        OptionRow(strings.eggLabel) {
+        OptionRow(strings.eggLabel, sizes) {
             SegmentedChoice(
                 options = EggStartTemp.entries,
                 selected = choice.startTemp,
@@ -205,7 +241,7 @@ private fun Choices(
         }
     }
 
-    OptionRow(strings.waterLabel) {
+    OptionRow(strings.waterLabel, sizes) {
         SegmentedChoice(
             options = CookingMethod.entries,
             selected = choice.method,
@@ -217,9 +253,9 @@ private fun Choices(
 
 /** Solda ne sorulduğu, sağda bütün seçenekleri açıkta duran satır. */
 @Composable
-private fun OptionRow(label: String, content: @Composable () -> Unit) {
+private fun OptionRow(label: String, sizes: ChoiceSizes, content: @Composable () -> Unit) {
     Row(
-        modifier = Modifier.padding(top = 8.dp),
+        modifier = Modifier.padding(top = sizes.rowGap),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -238,6 +274,7 @@ private fun ColumnScope.StartArea(
     choice: CookingChoice,
     onStart: (totalSeconds: Int) -> Unit,
     strings: LocalizedStrings,
+    sizes: ChoiceSizes,
     showHint: Boolean = true
 ) {
     if (showHint) {
@@ -251,15 +288,16 @@ private fun ColumnScope.StartArea(
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(vertical = 10.dp)
+                .padding(vertical = sizes.hintPadding)
         )
     } else {
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(sizes.rowGap + 2.dp))
     }
 
     PrimaryButton(
         text = "${strings.start}  ${formatTime(choice.totalSeconds)}",
-        onClick = { onStart(choice.totalSeconds) }
+        onClick = { onStart(choice.totalSeconds) },
+        minHeight = sizes.startHeight
     )
 
     // Alarmı dakikalarca beklemeden denemek için; yayınlanan sürümde yoktur.
@@ -275,10 +313,12 @@ private fun ColumnScope.StartArea(
 @Composable
 private fun EggLevelOption(
     level: EggLevel,
+    nameSize: TextUnit,
     minutes: String,
     isSelected: Boolean,
     onClick: () -> Unit,
     language: AppLanguage,
+    sizes: ChoiceSizes,
     modifier: Modifier = Modifier
 ) {
     val colors = LocalEggColors.current
@@ -315,14 +355,14 @@ private fun EggLevelOption(
                     onClick()
                 }
             )
-            .padding(vertical = 10.dp, horizontal = 4.dp),
+            .padding(vertical = sizes.levelPadding, horizontal = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         EggIllustration(
             level = level,
             language = language,
             modifier = Modifier
-                .width(46.dp)
+                .width(sizes.egg)
                 .graphicsLayer {
                     scaleX = appear.value * (1f + hop.value * 0.10f)
                     scaleY = appear.value * (1f - hop.value * 0.12f)
@@ -331,7 +371,7 @@ private fun EggLevelOption(
         )
         Text(
             text = level.displayName(language),
-            fontSize = cappedFontSize(15f, maxScale = 1.3f),
+            fontSize = nameSize,
             fontWeight = FontWeight.Bold,
             color = colors.title,
             textAlign = TextAlign.Center,

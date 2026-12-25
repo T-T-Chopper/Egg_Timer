@@ -49,6 +49,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -57,6 +58,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
@@ -66,6 +68,9 @@ import com.ferhatcangeyik.eggtimer.ui.theme.LocalEggColors
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.delay
+
+/** Daha küçük halkada kalan süre okunmaz. */
+private val MinRingHeight = 150.dp
 
 fun formatTime(seconds: Int): String =
     String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60)
@@ -181,17 +186,53 @@ fun TimerScreen(
         } else {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 // Yer daralınca halka küçülür, düğmeler her zaman tam görünür
-                Column(
-                    modifier = Modifier.weight(1f),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Spacer(Modifier.height(24.dp))
-                    header()
-                    RingArea(session, now, phase, language, Modifier.weight(1f).fillMaxWidth())
-                    status()
-                }
+                RingBetween(
+                    above = {
+                        Spacer(Modifier.height(24.dp))
+                        header()
+                    },
+                    below = status,
+                    modifier = Modifier.weight(1f)
+                ) { RingArea(session, now, phase, language) }
                 Spacer(Modifier.height(20.dp))
                 ButtonColumn { buttons() }
+            }
+        }
+    }
+}
+
+/**
+ * Halkayı üstteki ve alttaki yazılardan artan yere sığdırır. Büyük yazıyla küçük
+ * ekranda yer kalmazsa halka [MinRingHeight]'ın altına inmez, bölüm kayar.
+ */
+@Composable
+private fun RingBetween(
+    above: @Composable () -> Unit,
+    below: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    ring: @Composable () -> Unit
+) {
+    BoxWithConstraints(modifier = modifier) {
+        val visibleHeight = constraints.maxHeight
+        Layout(
+            contents = listOf(above, ring, below),
+            modifier = Modifier.verticalScroll(rememberScrollState())
+        ) { (aboveParts, ringParts, belowParts), constraints ->
+            val width = constraints.maxWidth
+            val textConstraints = constraints.copy(minWidth = 0, minHeight = 0)
+            val top = aboveParts.map { it.measure(textConstraints) }
+            val bottom = belowParts.map { it.measure(textConstraints) }
+            val ringHeight = (visibleHeight - (top + bottom).sumOf { it.height })
+                .coerceAtLeast(MinRingHeight.roundToPx())
+            val middle = ringParts.map { it.measure(Constraints.fixed(width, ringHeight)) }
+
+            val parts = top + middle + bottom
+            layout(width, parts.sumOf { it.height }) {
+                var y = 0
+                parts.forEach {
+                    it.placeRelative(x = (width - it.width) / 2, y = y)
+                    y += it.height
+                }
             }
         }
     }
