@@ -112,11 +112,11 @@ fun EggCharacter(
 /** Seçim kartında boyu gösteren küçük kabuklu yumurta. */
 @Composable
 fun ShellIcon(modifier: Modifier = Modifier) {
-    val colors = LocalEggColors.current
     Canvas(modifier = modifier.aspectRatio(ART_WIDTH / ART_HEIGHT)) {
         eggArt {
-            drawPath(EggShape, colors.eggShell)
-            drawPath(EggShape, colors.eggShellOutline, style = Stroke(8f))
+            // Seçili düğmenin zemininde de seçilsin diye büyük çizimden koyudur
+            drawPath(EggShape, Color(0xFFF3BE86))
+            drawPath(EggShape, Color(0xFFB07A3F), style = Stroke(7f))
         }
     }
 }

@@ -3,7 +3,6 @@ package com.ferhatcangeyik.eggtimer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +21,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -73,9 +75,15 @@ fun <T> SegmentedChoice(
     selected: T,
     onSelected: (T) -> Unit,
     label: (T) -> String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    icon: (@Composable (T) -> Unit)? = null
 ) {
     val colors = LocalEggColors.current
+    val haptics = LocalHapticFeedback.current
+    // Dar düğmede kelime ortadan bölünmesin: yazı büyüdükçe önce simge kalkar
+    val fontScale = LocalDensity.current.fontScale
+    val showIcon = icon != null && fontScale <= 1.15f
+    val textSize = with(LocalDensity.current) { (14.5f * fontScale.coerceAtMost(1.35f)).dp.toSp() }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -88,24 +96,29 @@ fun <T> SegmentedChoice(
     ) {
         options.forEach { option ->
             val isSelected = option == selected
-            Box(
+            Row(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight()
-                    .heightIn(min = 44.dp)
+                    .heightIn(min = 40.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .background(if (isSelected) colors.selected else colors.surface)
                     .selectable(
                         selected = isSelected,
                         role = Role.RadioButton,
-                        onClick = { onSelected(option) }
+                        onClick = {
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            onSelected(option)
+                        }
                     )
-                    .padding(horizontal = 6.dp, vertical = 4.dp),
-                contentAlignment = Alignment.Center
+                    .padding(horizontal = 3.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                if (showIcon) icon?.invoke(option)
                 Text(
                     text = label(option),
-                    fontSize = 15.sp,
+                    fontSize = textSize,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     color = if (isSelected) colors.title else colors.body,
                     textAlign = TextAlign.Center

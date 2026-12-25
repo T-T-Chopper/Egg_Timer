@@ -1,28 +1,21 @@
 package com.ferhatcangeyik.eggtimer
 
-import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
-import androidx.compose.animation.scaleOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -37,7 +30,6 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -96,7 +88,7 @@ fun SetupScreen(
                         .windowInsetsPadding(
                             WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.End)
                         )
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
                     verticalArrangement = Arrangement.Center
                 ) {
                     Column(
@@ -104,7 +96,8 @@ fun SetupScreen(
                             .weight(1f, fill = false)
                             .verticalScroll(rememberScrollState())
                     ) { Choices(choice, onChoiceChange, strings, language) }
-                    StartArea(choice, onStart, strings)
+                    // Yatayda yer dar: seçenekler görünsün diye ipucu yazılmaz
+                    StartArea(choice, onStart, strings, showHint = false)
                 }
             }
         } else {
@@ -113,7 +106,7 @@ fun SetupScreen(
             var choicesHeight by remember { mutableIntStateOf(0) }
             var startHeight by remember { mutableIntStateOf(0) }
             val controlsHeight = with(LocalDensity.current) { (choicesHeight + startHeight).toDp() }
-            val sceneHeight = (maxHeight - controlsHeight).coerceIn(170.dp, 460.dp)
+            val sceneHeight = (maxHeight - controlsHeight).coerceIn(110.dp, 460.dp)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Column(
                     modifier = Modifier
@@ -185,105 +178,54 @@ private fun Choices(
         }
     }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 10.dp)
-            .height(IntrinsicSize.Min),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        CycleCard(
-            options = CookingMethod.entries,
-            selected = choice.method,
-            onSelected = { onChoiceChange(choice.copy(method = it)) },
-            label = { it.displayName(language) },
-            category = strings.waterCategory,
-            changeLabel = strings.change
-        ) { MethodIcon(it, Modifier.size(24.dp)) }
-
-        CycleCard(
+    OptionRow(strings.sizeLabel) {
+        SegmentedChoice(
             options = EggSize.entries,
             selected = choice.size,
             onSelected = { onChoiceChange(choice.copy(size = it)) },
-            label = { it.displayName(language) },
-            category = strings.sizeCategory,
-            changeLabel = strings.change
-        ) { ShellIcon(Modifier.width(14.dp + 3.dp * it.ordinal)) }
+            label = { it.displayName(language) }
+        ) { ShellIcon(Modifier.width(11.dp + 3.dp * it.ordinal)) }
+    }
 
-        // Soğuk suyla başlarken yumurta suyla birlikte ısınır, nereden çıktığı
-        // süreyi değiştirmez; boşuna sormayız.
-        if (choice.method == CookingMethod.BOILING_WATER) {
-            CycleCard(
+    // Soğuk suyla başlarken yumurta suyla birlikte ısınır, nereden çıktığı
+    // süreyi değiştirmez; boşuna sormayız. Bu satır kapanınca sahne büyür, suyun
+    // satırı en altta olduğu için parmağın altından kaymaz.
+    AnimatedVisibility(visible = choice.method == CookingMethod.BOILING_WATER) {
+        OptionRow(strings.eggLabel) {
+            SegmentedChoice(
                 options = EggStartTemp.entries,
                 selected = choice.startTemp,
                 onSelected = { onChoiceChange(choice.copy(startTemp = it)) },
-                label = { it.displayName(language) },
-                category = strings.eggCategory,
-                changeLabel = strings.change
-            ) { StartTempIcon(it, Modifier.size(24.dp)) }
+                label = { it.displayName(language) }
+            ) { StartTempIcon(it, Modifier.size(18.dp)) }
         }
+    }
+
+    OptionRow(strings.waterLabel) {
+        SegmentedChoice(
+            options = CookingMethod.entries,
+            selected = choice.method,
+            onSelected = { onChoiceChange(choice.copy(method = it)) },
+            label = { it.displayName(language) }
+        ) { MethodIcon(it, Modifier.size(18.dp)) }
     }
 }
 
-/**
- * Dokundukça sıradaki seçeneğe geçen kart. Alttaki noktalar kaç seçenek olduğunu
- * ve hangisinde durulduğunu gösterir.
- */
+/** Solda ne sorulduğu, sağda bütün seçenekleri açıkta duran satır. */
 @Composable
-private fun <T> RowScope.CycleCard(
-    options: List<T>,
-    selected: T,
-    onSelected: (T) -> Unit,
-    label: (T) -> String,
-    category: String,
-    changeLabel: String,
-    icon: @Composable (T) -> Unit
-) {
-    val colors = LocalEggColors.current
-    val haptics = LocalHapticFeedback.current
-    val shape = RoundedCornerShape(16.dp)
-    Column(
-        modifier = Modifier
-            .weight(1f)
-            .fillMaxHeight()
-            .clip(shape)
-            .background(colors.surface)
-            .border(1.dp, colors.outline, shape)
-            .clickable(role = Role.Button, onClickLabel = changeLabel) {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onSelected(options[(options.indexOf(selected) + 1) % options.size])
-            }
-            .padding(horizontal = 4.dp, vertical = 9.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+private fun OptionRow(label: String, content: @Composable () -> Unit) {
+    Row(
+        modifier = Modifier.padding(top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        AnimatedContent(
-            targetState = selected,
-            transitionSpec = { (scaleIn() + fadeIn()) togetherWith (scaleOut() + fadeOut()) },
-            label = "card_icon"
-        ) { shown ->
-            Box(modifier = Modifier.size(28.dp), contentAlignment = Alignment.Center) { icon(shown) }
-        }
         Text(
-            text = label(selected),
-            // Dar kartta kelime ortadan bölünmesin diye yazı büyütme sınırlı
-            fontSize = with(LocalDensity.current) { (15f * fontScale.coerceAtMost(1.25f)).dp.toSp() },
-            fontWeight = FontWeight.Bold,
-            color = colors.title,
-            textAlign = TextAlign.Center
+            text = label,
+            fontSize = with(LocalDensity.current) { (14f * fontScale.coerceAtMost(1.1f)).dp.toSp() },
+            fontWeight = FontWeight.Medium,
+            color = LocalEggColors.current.body,
+            modifier = Modifier.weight(0.27f)
         )
-        Text(text = category, fontSize = 13.sp, color = colors.muted)
-        Row(
-            modifier = Modifier.padding(top = 5.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            options.forEach { option ->
-                Box(
-                    modifier = Modifier
-                        .size(5.dp)
-                        .background(if (option == selected) colors.accent else colors.outline, CircleShape)
-                )
-            }
-        }
+        Box(modifier = Modifier.weight(1f)) { content() }
     }
 }
 
@@ -291,20 +233,25 @@ private fun <T> RowScope.CycleCard(
 private fun ColumnScope.StartArea(
     choice: CookingChoice,
     onStart: (totalSeconds: Int) -> Unit,
-    strings: LocalizedStrings
+    strings: LocalizedStrings,
+    showHint: Boolean = true
 ) {
-    Text(
-        text = when (choice.method) {
-            CookingMethod.BOILING_WATER -> strings.startHintBoiling
-            CookingMethod.COLD_WATER -> strings.startHintCold
-        },
-        fontSize = 14.sp,
-        color = LocalEggColors.current.muted,
-        textAlign = TextAlign.Center,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp)
-    )
+    if (showHint) {
+        Text(
+            text = when (choice.method) {
+                CookingMethod.BOILING_WATER -> strings.startHintBoiling
+                CookingMethod.COLD_WATER -> strings.startHintCold
+            },
+            fontSize = 14.sp,
+            color = LocalEggColors.current.muted,
+            textAlign = TextAlign.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 10.dp)
+        )
+    } else {
+        Spacer(modifier = Modifier.height(10.dp))
+    }
 
     PrimaryButton(
         text = "${strings.start}  ${formatTime(choice.totalSeconds)}",
