@@ -30,23 +30,23 @@ import kotlinx.coroutines.delay
 private const val ART_WIDTH = 108f
 private const val ART_HEIGHT = 130f
 
-private fun path(data: String): Path = PathParser().parsePathString(data).toPath()
+fun eggPath(data: String): Path = PathParser().parsePathString(data).toPath()
 
-private val EggShape = path(
+private val EggShape = eggPath(
     "M64,18C38,18 14,54 14,88c0,31 21,52 50,52s50,-21 50,-52C114,54 90,18 64,18z"
 )
 
-private val RunnyYolk = path(
+private val RunnyYolk = eggPath(
     "M64,62c-15,0 -25,11 -25,25 0,10 5,15 7,23 2,7 8,6 9,0 1,-5 5,-4 7,1 " +
         "2,6 9,5 11,-1 2,-7 16,-10 16,-23 0,-14 -10,-25 -25,-25z"
 )
 
 // Kabuğun zikzak çatlaktan ayrılan iki parçası; çatlak yüzün hemen üstünden geçer.
 private const val CRACK = "10,68 L22,60 L32,70 L43,59 L54,70 L65,59 L76,70 L87,59 L97,69 L118,60"
-private val ShellTop = path("M10,10 L$CRACK L118,10z")
-private val ShellBottom = path("M10,146 L$CRACK L118,146z")
+private val ShellTop = eggPath("M10,10 L$CRACK L118,10z")
+private val ShellBottom = eggPath("M10,146 L$CRACK L118,146z")
 
-private val Smile = path("M54.5,97.5 Q64,106 73.5,97.5")
+private val Smile = eggPath("M54.5,97.5 Q64,106 73.5,97.5")
 private val YolkCenter = Offset(64f, 87f)
 
 /** Ortadan kesilmiş yumurta; sarısı seçilen pişme derecesini gösterir. */
@@ -72,14 +72,16 @@ fun EggIllustration(
  * Uygulama simgesindeki gülümseyen yumurta.
  *
  * [eyesOpen] 0 iken gözleri kapalıdır. [opened] 0'dan 1'e giderken kabuk çatlayıp
- * ikiye ayrılır ve içinden [level] kıvamında yumurta çıkar.
+ * ikiye ayrılır ve içinden [level] kıvamında yumurta çıkar. [gaze] gözlerin baktığı
+ * yöndür: -1 sol, 1 sağ.
  */
 @Composable
 fun EggCharacter(
     level: EggLevel,
     eyesOpen: () -> Float,
     opened: () -> Float,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    gaze: () -> Float = { 0f }
 ) {
     val colors = LocalEggColors.current
 
@@ -87,7 +89,7 @@ fun EggCharacter(
         val open = opened()
         eggArt {
             if (open == 0f) {
-                drawShell(eyesOpen(), colors)
+                drawShell(eyesOpen(), colors, gaze = gaze())
                 return@eggArt
             }
             drawCutEgg(level, colors)
@@ -103,6 +105,18 @@ fun EggCharacter(
                     clipPath(ShellBottom) { drawShell(eyesOpen(), colors, alpha) }
                 }
             }
+        }
+    }
+}
+
+/** Seçim kartında boyu gösteren küçük kabuklu yumurta. */
+@Composable
+fun ShellIcon(modifier: Modifier = Modifier) {
+    val colors = LocalEggColors.current
+    Canvas(modifier = modifier.aspectRatio(ART_WIDTH / ART_HEIGHT)) {
+        eggArt {
+            drawPath(EggShape, colors.eggShell)
+            drawPath(EggShape, colors.eggShellOutline, style = Stroke(8f))
         }
     }
 }
@@ -128,7 +142,12 @@ private fun DrawScope.eggArt(draw: DrawScope.() -> Unit) {
     }
 }
 
-private fun DrawScope.drawShell(eyesOpen: Float, colors: EggColors, alpha: Float = 1f) {
+private fun DrawScope.drawShell(
+    eyesOpen: Float,
+    colors: EggColors,
+    alpha: Float = 1f,
+    gaze: Float = 0f
+) {
     drawPath(EggShape, colors.eggShell, alpha)
     drawPath(EggShape, colors.eggShellOutline, alpha, Stroke(2.5f))
     rotate(degrees = 22f, pivot = Offset(43f, 48f)) {
@@ -137,7 +156,7 @@ private fun DrawScope.drawShell(eyesOpen: Float, colors: EggColors, alpha: Float
 
     for (side in listOf(-1f, 1f)) {
         val eyeHeight = 13.5f * eyesOpen
-        val eyeX = 64f + side * 16.5f
+        val eyeX = 64f + side * 16.5f + gaze * 4f
         if (eyeHeight > 2.5f) {
             drawOval(FaceColor, Offset(eyeX - 4.7f, 84f - eyeHeight / 2), Size(9.4f, eyeHeight), alpha)
         } else {

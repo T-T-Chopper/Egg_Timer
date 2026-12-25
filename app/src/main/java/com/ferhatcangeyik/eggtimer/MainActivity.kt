@@ -27,7 +27,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -131,9 +130,6 @@ fun EggTimerApp(timer: TimerController) {
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(horizontal = 20.dp, vertical = 16.dp),
-        contentAlignment = Alignment.TopCenter
     ) {
         val screen = when {
             timer.session != null -> Screen.TIMER
@@ -147,11 +143,17 @@ fun EggTimerApp(timer: TimerController) {
             val session = lastSession.value
 
             if (current == Screen.INTRO) {
-                IntroScreen(onFinished = { showIntro = false }, strings = strings)
+                IntroScreen(
+                    onFinished = { showIntro = false },
+                    strings = strings
+                )
             } else if (current == Screen.TIMER && session != null) {
                 val now = rememberSessionClock(session)
                 TimerEffects(session.phase(now), active = timer.session != null)
                 TimerScreen(
+                    modifier = Modifier
+                        .windowInsetsPadding(WindowInsets.safeDrawing)
+                        .padding(horizontal = 20.dp, vertical = 16.dp),
                     session = session,
                     now = now,
                     onPause = timer::pause,

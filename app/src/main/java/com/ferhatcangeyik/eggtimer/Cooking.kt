@@ -12,8 +12,8 @@ enum class EggLevel(
 }
 
 enum class CookingMethod(val turkishName: String, val englishName: String) {
-    BOILING_WATER("Kaynayan suya", "Boiling water"),
-    COLD_WATER("Soğuk suya", "Cold water")
+    BOILING_WATER("Kaynayan", "Boiling"),
+    COLD_WATER("Soğuk", "Cold")
 }
 
 enum class EggSize(val turkishName: String, val englishName: String) {
@@ -23,8 +23,8 @@ enum class EggSize(val turkishName: String, val englishName: String) {
 }
 
 enum class EggStartTemp(val turkishName: String, val englishName: String) {
-    FRIDGE("Buzdolabında", "In the fridge"),
-    ROOM("Dışarıda", "Room temperature")
+    FRIDGE("Dolaptan", "Chilled"),
+    ROOM("Dışarıdan", "Room temp")
 }
 
 /**
