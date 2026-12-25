@@ -1,101 +1,134 @@
-# Play Store Yayını İçin Kontrol Listesi
+# Play Store Yayın Rehberi
 
-## ✅ Tamamlanan İşlemler (kod tarafı hazır)
+Adımları sırayla yap; her adım bir öncekine dayanıyor. Play Console menü adları
+sende biraz farklı görünebilir, o yüzden İngilizcelerini de yazdım.
 
-1. ✅ **Application ID değiştirildi**: `com.ferhatcangeyik.eggtimer` (com.example reddedilirdi)
-2. ✅ **Test butonu kaldırıldı**: Üretim arayüzünde test kodu yok
-3. ✅ **Release signing yapılandırıldı**: `keystore.properties` dosyasından okunuyor
-   (dosya yoksa release imzasız derlenir, debug etkilenmez)
-4. ✅ **Privacy Policy sayfası eklendi**: `docs/privacy-policy.html` (TR + EN)
-5. ✅ **Privacy Policy URL güncellendi**: `strings.xml` → GitHub Pages adresi
-6. ✅ **Target SDK**: 36 (Android 16) — Play, 31 Ağustos 2026'dan beri yeni uygulamalarda en az 36 istiyor
-7. ✅ **ProGuard/R8 aktif**: Release build için minify ve shrink resources açık
-8. ✅ **Backup / data extraction rules yapılandırıldı**
-9. ✅ **Keystore git koruması**: `.gitignore` içinde `*.jks` ve `keystore.properties`
+Metinler: [`store-assets/MAGAZA_METINLERI.md`](store-assets/MAGAZA_METINLERI.md) ·
+Görseller: [`store-assets/README.md`](store-assets/README.md)
 
-## ⚠️ Senin Yapman Gerekenler
+## 1. Yüklenecek dosyayı (AAB) oluştur
 
-### 1. Keystore oluştur (ZORUNLU — kendi bilgisayarında)
-
-Proje kök dizininde:
+Proje klasöründe `eggtimer-release.jks` ve `keystore.properties` dosyaların hazır
+olmalı (yoksa `keystore.properties.example` dosyasının başındaki adımlar).
 
 ```bash
-keytool -genkey -v -keystore eggtimer-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias eggtimer
-```
-
-Sonra `keystore.properties.example` dosyasını `keystore.properties` adıyla kopyala
-ve şifreleri doldur. İkisi de git'e girmez.
-
-> **KRİTİK**: `eggtimer-release.jks` dosyasını güvenli bir yere yedekle
-> (Google Drive, USB vb.). Kaybedersen uygulamayı bir daha güncelleyemezsin!
-
-### 2. GitHub Pages'i aktifleştir (Privacy Policy için)
-
-Branch master'a merge edildikten sonra:
-GitHub → repo **Settings** → **Pages** → Source: **Deploy from a branch** →
-Branch: **master**, klasör: **/docs** → Save
-
-Birkaç dakika içinde şu adres canlı olur:
-`https://t-t-chopper.github.io/Egg_Timer/privacy-policy.html`
-
-### 3. Release AAB oluştur ve test et
-
-```bash
+git checkout master
+git pull
 ./gradlew bundleRelease
 ```
-AAB: `app/build/outputs/bundle/release/app-release.aab`
 
-Cihazda test için APK: `./gradlew assembleRelease`
+Çıktı: `app/build/outputs/bundle/release/app-release.aab`
 
-**Kontrol edilecekler**:
-- [ ] Uygulama telefonun dilinde açılıyor, dil ayarlardan değişiyor
-- [ ] Başlat'a tek dokunuş süreyi başlatıyor
-- [ ] Test butonu GÖRÜNMÜYOR
-- [ ] Başka uygulamaya geçince ya da uygulama kapatılınca süre işlemeye devam ediyor
-- [ ] Uygulama kapalıyken bildirim susturulana kadar çalıyor (telefon kilitliyken de)
-- [ ] Bildirimden susturunca uygulamaya dönüldüğünde yeniden çalmıyor
-- [ ] Ayarlardaki gizlilik politikası linki açılıyor
+- Derlerken Android Studio'da başka bir derleme çalışmasın, bilgisayarı zorluyor.
+- `eggtimer-release.jks` dosyasının ve şifresinin bir kopyasını bilgisayar dışında da
+  sakla. Kaybolursa Play Console'dan yeni yükleme anahtarı istemen gerekir ve
+  güncellemen gecikir. Bu dosyaları kimseyle paylaşma, git'e ekleme.
 
-### 4. Hassas izin bildirimi (USE_EXACT_ALARM)
+## 2. Hesabı hazırla
 
-Zamanlayıcı arka plandayken alarmın dakikası dakikasına çalması için
-`USE_EXACT_ALARM` izni kullanılıyor. Play Console bu izin için kısa bir
-gerekçe isteyebilir:
+- [ ] Kimlik doğrulaması tamam
+- [ ] Android telefon doğrulaması: Play Console mobil uygulamasından, Android 10 ya da
+      üstü gerçek bir telefonla
+- [ ] İletişim e-postası: mağaza sayfasında **herkese görünür**
+- [ ] AB tacir beyanı (trader status): *Account details > About you*. Son tarih
+      1 Şubat 2027. Reklamsız, ücretsiz bir hobi uygulaması "tacir değil" seçeneğine
+      uyar; tacir seçilirse telefon ve adres de herkese görünür.
 
-> **Politika → Uygulama içeriği → Tam zamanlı alarmlar**
+## 3. Uygulamayı oluştur (Create app)
 
-Yazılabilecek gerekçe:
+| Alan | Değer |
+|---|---|
+| Uygulama adı | `Egg Timer: Soft & Hard Boiled` |
+| Varsayılan dil | English (United States); Türkçe 5. adımda ekleniyor |
+| Tür | Uygulama (oyun değil) |
+| Ücret | Ücretsiz (sonradan ücretliye çevrilemez) |
 
-> Uygulamanın temel işlevi bir pişirme zamanlayıcısıdır. Kullanıcı yumurtanın
-> pişme süresini seçer ve süre dolduğunda uyarılması gerekir. Birkaç dakika
-> geciken bir alarm yumurtanın fazla pişmesine yol açacağı için tam zamanlı
-> alarm gereklidir. İzin yalnızca kullanıcının kendi başlattığı zamanlayıcı
-> için kullanılır.
+Varsayılan dilin İngilizce olması, Türkçe bilmeyen kullanıcıların da sayfayı
+anlaması için. Türkiye'dekiler Türkçe sayfayı görür.
 
-> Not: İzin verilmezse uygulama yaklaşık alarma düşer ve çalışmaya devam eder.
+## 4. Uygulama içeriği formları (App content)
 
-### 5. Play Console hesabı ve listing
+| Form | Cevap |
+|---|---|
+| Gizlilik politikası | `https://t-t-chopper.github.io/Egg_Timer/privacy-policy.html` |
+| Uygulama erişimi | Her şey özel erişim olmadan kullanılabiliyor |
+| Reklamlar | Hayır |
+| İçerik derecelendirmesi | Oyun değil, yardımcı uygulama; soruların hepsine Hayır |
+| Hedef kitle | 13-15, 16-17 ve 18+ |
+| Veri güvenliği | Veri toplanmıyor, paylaşılmıyor |
+| Reklam kimliği | Hayır |
+| Devlet / finans / sağlık / haber | Hiçbiri |
+| Tam zamanlı alarm (exact alarm) | Evet, temel işlev zamanlayıcı (gerekçe aşağıda) |
 
-- [ ] Google Play Developer hesabı (tek seferlik 25 USD): https://play.google.com/console
-- [ ] Uygulama adı: Egg Timer / Yumurta Zamanlayıcısı
-- [ ] Kısa açıklama (80 karakter) ve uzun açıklama
-- [ ] Ekran görüntüleri (en az 2 adet, telefon)
-- [ ] Uygulama ikonu 512x512 px PNG
-- [ ] Feature graphic 1024x500 px
-- [ ] Kategori: Araçlar (Tools) veya Yemek ve İçecek
-- [ ] İçerik derecelendirmesi anketi (veri toplamıyor → herkes için uygun)
-- [ ] Privacy Policy URL: yukarıdaki GitHub Pages adresi
-- [ ] İletişim e-postası
+**Tam zamanlı alarm gerekçesi:**
 
-### 6. Her güncellemede
+> The core function of the app is a cooking timer. The user starts a countdown for
+> boiling an egg and must be alerted at the exact time it ends; an alarm that is a few
+> minutes late means an overcooked egg. The permission is used only for the timer the
+> user starts.
 
-- `versionCode` +1 artır (şu an: 1)
-- `versionName` güncelle (şu an: "1.0")
+**Hedef kitle hakkında:** İnceleme "sevimli çizimler çocuklara hitap ediyor" derse
+9-12 yaş grubunu da eklemek yeter; uygulamada reklam ve veri toplama yok.
 
-## Yardımcı Komutlar
+## 5. Mağaza sayfası (Store listing)
 
-```bash
-./gradlew bundleRelease    # Play Store için AAB (önerilen)
-./gradlew assembleRelease  # Test için APK
-./gradlew clean            # Temizlik
-```
+- [ ] İngilizce metinler ve `store-assets/en/` görselleri
+- [ ] Türkçe çeviri ekle: Türkçe metinler ve `store-assets/tr/` görselleri
+- [ ] Simge: `store-assets/ic_playstore_512.png` (iki dilde de aynı)
+- [ ] Kategori: Yiyecek ve İçecek (Food & Drink)
+- [ ] Yapay zekâ beyanı: simge ve tanıtım görseli yapay zekâ yardımıyla çizildi. Yükleme
+      ekranındaki kutuyu bu görseller için işaretle.
+
+## 6. Önce kendi telefonunda dene (Internal testing)
+
+AAB'yi ilk olarak **dahili teste** yükle ve test kullanıcısı olarak kendini ekle.
+
+> Play'den kurmadan önce telefonundaki Android Studio sürümünü kaldır. İkisi farklı
+> anahtarla imzalı olduğu için üst üste kurulmaz.
+
+- [ ] Uygulama açılıyor, dil doğru
+- [ ] 3-4 dakikalık bir süre başlat, uygulamayı son kullanılanlardan at, telefonu kilitle:
+      alarm zamanında çalıyor
+- [ ] Bildirimdeki "Sustur" sesi kesiyor, uygulamaya dönünce yeniden çalmıyor
+- [ ] Ayarlardaki gizlilik politikası bağlantısı açılıyor
+
+## 7. Kapalı test (Closed testing)
+
+Yeni kişisel hesaplarda zorunlu: **en az 12 kişi, 14 gün kesintisiz** testte kalmalı.
+
+- [ ] 15-20 kişinin Gmail adresiyle bir e-posta listesi oluştur (biri çıkarsa sayaç
+      bozulmasın)
+- [ ] Testin ülkelerine Türkiye'yi ekle, yoksa kimse indiremez
+- [ ] AAB'yi yükle, incelemeye gönder
+- [ ] Yayınlanınca katılım bağlantısını paylaş: herkes önce "testçi ol" demeli, sonra
+      Play'den kurmalı
+- [ ] Testçilerden kısa geri bildirim iste ve not al; üretim başvurusunda soruluyor
+- [ ] Bu sürede en az bir güncelleme yayınla (geri bildirimle ilgilendiğini gösterir)
+
+## 8. Üretime geçiş
+
+14 gün dolunca Play Console'da **Apply for production** düğmesi açılır. Test, uygulama
+ve hazırlık hakkındaki soruları cevapla. İnceleme genellikle 7 gün içinde biter; onay
+gelince aynı AAB'yi üretime al.
+
+## Her güncellemede
+
+`app/build.gradle.kts` içinde `versionCode` her seferinde 1 artmalı, `versionName`
+kullanıcıya görünen sürümdür. Aynı `versionCode` ikinci kez yüklenemez.
+
+## Nisan 2027'den sonra
+
+Yeni sürümler için en az 3 katlanabilir ekran görüntüsü zorunlu oluyor. Hazır:
+`store-assets/tr/katlanabilir/` ve `store-assets/en/katlanabilir/`.
+
+## Kaynaklar
+
+- [Tam zamanlı alarm izni](https://support.google.com/googleplay/android-developer/answer/16558241)
+- [Görsel ölçüleri](https://support.google.com/googleplay/android-developer/answer/9866151?hl=en)
+- [Hedef kitle](https://support.google.com/googleplay/android-developer/answer/9867159?hl=en)
+- [Kapalı test kuralı](https://support.google.com/googleplay/android-developer/answer/14151465?hl=en)
+- [Telefon doğrulaması](https://support.google.com/googleplay/android-developer/answer/14316361?hl=en)
+- [Tacir beyanı](https://support.google.com/googleplay/android-developer/answer/17594752?hl=en)
+- [Yapay zekâ beyanı](https://support.google.com/googleplay/android-developer/answer/17262077?hl=en)
+- [Yükleme anahtarını yenilemek](https://support.google.com/googleplay/android-developer/answer/9842756?hl=en)
+- [Katlanabilir ekran kuralı](https://developer.android.com/blog/posts/google-play-adaptive-quality-standards)
