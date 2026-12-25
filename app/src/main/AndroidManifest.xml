@@ -10,7 +10,7 @@
 
     <!--
       Yumurta zamanlayıcısının alarmı dakikası dakikasına çalmalı; birkaç dakika
-      geciken bir alarm yumurtayı fazla pişirir. Android 12 öncesi için
+      geciken bir alarm yumurtayı fazla pişirir. Android 12 için
       SCHEDULE_EXACT_ALARM, sonrası için USE_EXACT_ALARM kullanılır. İzin
       alınamazsa alarm yaklaşık zamanlamaya düşer, uygulama çalışmaya devam eder.
     -->
@@ -19,13 +19,9 @@
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
-    <!-- Süre dolduğunda kilitli ekranda da uygulamayı öne getirebilmek için -->
-    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-
     <application
-        android:allowBackup="true"
+        android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
-        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -35,6 +31,7 @@
             android:name=".MainActivity"
             android:exported="true"
             android:label="@string/app_name"
+            android:launchMode="singleTop"
             android:theme="@style/Theme.EggTimer">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

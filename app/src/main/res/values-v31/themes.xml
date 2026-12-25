@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!--
+      Android 12+ açılışta uygulama simgesini gösterir. Kendi açılışımız aynı
+      yumurtayla başladığı için simge gizlenir, yoksa yumurta iki kez belirir.
+    -->
+    <style name="Theme.EggTimer" parent="Theme.EggTimer.Base">
+        <item name="android:windowSplashScreenBackground">@color/window_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@android:color/transparent</item>
+    </style>
+</resources>

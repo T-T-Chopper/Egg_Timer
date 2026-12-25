@@ -11,48 +11,20 @@ enum class EggLevel(
     HARD("Sert", "Hard-boiled", "Tam pişmiş", "Fully cooked")
 }
 
-enum class CookingMethod(
-    val emoji: String,
-    val turkishName: String,
-    val englishName: String,
-    val turkishDescription: String,
-    val englishDescription: String
-) {
-    BOILING_WATER(
-        "🔥",
-        "Kaynar Suya At",
-        "Drop into boiling water",
-        "Su kaynadıktan sonra yumurtayı atın",
-        "Add the egg after the water boils"
-    ),
-    COLD_WATER(
-        "💧",
-        "Suyla Beraber Kaynat",
-        "Start with cold water",
-        "Soğuk suyla beraber başlayın",
-        "Begin heating with the egg in cold water"
-    )
+enum class CookingMethod(val turkishName: String, val englishName: String) {
+    BOILING_WATER("Kaynayan", "Boiling"),
+    COLD_WATER("Soğuk", "Cold")
 }
 
-enum class EggSize(
-    val turkishName: String,
-    val englishName: String,
-    val turkishDescription: String,
-    val englishDescription: String
-) {
-    SMALL("Küçük", "Small", "S · 50 gr", "S · 50 g"),
-    MEDIUM("Orta", "Medium", "M · 60 gr", "M · 60 g"),
-    LARGE("Büyük", "Large", "L · 70 gr", "L · 70 g")
+enum class EggSize(val turkishName: String, val englishName: String) {
+    SMALL("Küçük", "Small"),
+    MEDIUM("Orta", "Medium"),
+    LARGE("Büyük", "Large")
 }
 
-enum class EggStartTemp(
-    val turkishName: String,
-    val englishName: String,
-    val turkishDescription: String,
-    val englishDescription: String
-) {
-    FRIDGE("Buzdolabı", "From fridge", "Soğuk yumurta", "Chilled egg"),
-    ROOM("Oda sıcaklığı", "Room temp", "Dışarıda beklemiş", "Left out a while")
+enum class EggStartTemp(val turkishName: String, val englishName: String) {
+    FRIDGE("Dolaptan", "Chilled"),
+    ROOM("Dışarıdan", "Room temp")
 }
 
 /**
@@ -109,17 +81,17 @@ fun EggLevel.description(language: AppLanguage): String =
 fun CookingMethod.displayName(language: AppLanguage): String =
     if (language == AppLanguage.TURKISH) turkishName else englishName
 
-fun CookingMethod.description(language: AppLanguage): String =
-    if (language == AppLanguage.TURKISH) turkishDescription else englishDescription
-
 fun EggSize.displayName(language: AppLanguage): String =
     if (language == AppLanguage.TURKISH) turkishName else englishName
-
-fun EggSize.description(language: AppLanguage): String =
-    if (language == AppLanguage.TURKISH) turkishDescription else englishDescription
 
 fun EggStartTemp.displayName(language: AppLanguage): String =
     if (language == AppLanguage.TURKISH) turkishName else englishName
 
-fun EggStartTemp.description(language: AppLanguage): String =
-    if (language == AppLanguage.TURKISH) turkishDescription else englishDescription
+/** Zamanlayıcı ekranının başlığı altındaki tek satırlık özet. */
+fun CookingChoice.summary(language: AppLanguage): String = when (language) {
+    AppLanguage.TURKISH -> "${size.turkishName} boy, " +
+        if (method == CookingMethod.BOILING_WATER) "kaynayan suda" else "soğuk sudan"
+
+    AppLanguage.ENGLISH -> "${size.englishName} egg, " +
+        if (method == CookingMethod.BOILING_WATER) "boiling water" else "from cold water"
+}
