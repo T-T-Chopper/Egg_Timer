@@ -3,6 +3,10 @@
 
     <style name="Theme.EggTimer.Base" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/window_background</item>
+        <!-- Uygulama çizilene kadar da çubuklar zeminle aynı renkte dursun -->
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
     </style>
 
     <style name="Theme.EggTimer" parent="Theme.EggTimer.Base" />
